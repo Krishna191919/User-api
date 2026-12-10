@@ -1,9 +1,16 @@
 import { createApp } from "./app.js";
 import { config } from "./config/env.js";
+import { createPool } from "./db/pool.js";
+import { migrate } from "./db/migrate.js";
 import { createContainer } from "./container.js";
 import { bootstrapAdmin } from "./auth/data/bootstrap-admin.js";
 
-const container = createContainer();
+// Fail fast at boot (not in env.js: tests import that file without a DB).
+if (!config.databaseUrl)
+  throw new Error("DATABASE_URL must be set (see .env)");
+
+const container = createContainer({ pool: createPool() });
+await migrate(container.pool);
 await bootstrapAdmin(container.usersService, config.admin);
 const app = createApp(container);
 
@@ -21,6 +28,7 @@ function shutdown(signal) {
   console.log(`${signal} received — shutting down`);
   server.close(() => process.exit(0));
   server.closeIdleConnections();
+  container.pool?.end().catch(() => {});
   setTimeout(() => process.exit(1), 10_000).unref();
 }
 process.on("SIGTERM", shutdown);
