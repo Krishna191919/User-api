@@ -2,6 +2,7 @@ import { config } from "./config/env.js";
 import { AuthController } from "./controllers/auth.controller.js";
 import { AvatarController } from "./controllers/avatar.controller.js";
 import { UsersController } from "./controllers/users.controller.js";
+import { createPool } from "./db/pool.js";
 import { createAuthenticate } from "./middleware/authenticate.js";
 import {
   apiRateLimit,
@@ -13,6 +14,7 @@ import {
 import { createImageUpload } from "./middleware/upload.js";
 import { RefreshTokensRepository } from "./repositories/refresh-tokens.repository.js";
 import { UsersRepository } from "./repositories/users.repository.js";
+import { InMemoryUsersRepository } from "./repositories/users-memory.repository.js";
 import { AuthService } from "./services/auth.service.js";
 import { AvatarService } from "./services/avatar.service.js";
 import { GithubOAuthClient } from "./services/github-oauth.client.js";
@@ -33,7 +35,11 @@ function createStorage(uploads) {
 
 // Composition root. `overrides` lets tests swap pieces (fake hasher, fake GitHub fetch, ...).
 export function createContainer(overrides = {}) {
-  const usersRepository = overrides.usersRepository ?? new UsersRepository();
+  // 3.1: a pool means PostgreSQL; without one (tests) keep the in-memory fake.
+  const pool = overrides.pool ?? null;
+  const usersRepository =
+    overrides.usersRepository ??
+    (pool ? new UsersRepository(pool) : new InMemoryUsersRepository());
   const refreshTokensRepository =
     overrides.refreshTokensRepository ?? new RefreshTokensRepository();
 
@@ -65,6 +71,7 @@ export function createContainer(overrides = {}) {
   const security = { ...config.security, ...overrides.security };
 
   return {
+    pool,
     usersRepository,
     refreshTokensRepository,
     usersService,

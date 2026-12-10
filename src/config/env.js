@@ -35,6 +35,11 @@ export const config = Object.freeze({
     password: process.env.ADMIN_PASSWORD,
   },
 
+  // ── New in 3.1: PostgreSQL ──
+  // Fail-fast check lives in server.js, not here: tests import this file too.
+  databaseUrl: process.env.DATABASE_URL,
+  redisUrl: process.env.REDIS_URL ?? "redis://127.0.0.1:6379",
+
   // ── New in 2.4: file uploads ──
   uploads: {
     driver: process.env.STORAGE_DRIVER ?? "local", // 'local' (disk) or 's3'
